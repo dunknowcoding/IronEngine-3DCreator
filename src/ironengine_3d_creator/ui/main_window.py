@@ -46,7 +46,8 @@ class MainWindow(QMainWindow):
     def __init__(self, *, target_dir_override: Path | None = None) -> None:
         super().__init__()
         self.setWindowTitle(f"IronEngine 3D Creator · v{__version__}")
-        self.resize(1480, 900)
+        area = self.screen().availableGeometry()
+        self.resize(min(1480, area.width() - 32), min(900, area.height() - 64))
 
         self._settings = Settings.load()
         if target_dir_override:
@@ -284,6 +285,19 @@ class MainWindow(QMainWindow):
         right_scroll = QScrollArea(); right_scroll.setWidget(right); right_scroll.setWidgetResizable(True)
         right_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         right_scroll.setMinimumWidth(320); right_scroll.setMaximumWidth(400)
+
+        panels = self.menuBar().addMenu("Panels")
+        for title, panel, shortcut in (
+            ("Requirements", left_scroll, "Ctrl+Alt+1"),
+            ("Configuration", right_scroll, "Ctrl+Alt+2"),
+        ):
+            toggle = panels.addAction(title)
+            toggle.setCheckable(True)
+            toggle.setShortcut(shortcut)
+            shown = panel is left_scroll or self.width() >= 1160
+            toggle.setChecked(shown)
+            panel.setVisible(shown)
+            toggle.toggled.connect(panel.setVisible)
 
         outer.addWidget(left_scroll)
         outer.addWidget(centre, 1)
